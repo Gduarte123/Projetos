@@ -1,0 +1,9 @@
+---
+ssh_hardening_port: 22
+ssh_hardening_permit_root_login: "no"
+ssh_hardening_password_authentication: "no"
+ssh_hardening_max_auth_tries: 3
+# Keep the vagrant user allowed in the lab so Ansible does not lock itself out.
+ssh_hardening_allow_groups:
+  - sudo
+  - vagrant

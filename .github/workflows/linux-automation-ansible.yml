@@ -1,0 +1,40 @@
+name: linux-automation-ansible
+
+on:
+  push:
+    branches: [main]
+    paths: ["linux-automation-ansible/**", ".github/workflows/linux-automation-ansible.yml"]
+  pull_request:
+    paths: ["linux-automation-ansible/**"]
+
+defaults:
+  run:
+    working-directory: linux-automation-ansible
+
+jobs:
+  ansible-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ansible-core ansible-lint
+      - run: ansible-galaxy collection install -r requirements.yml
+      - run: ansible-playbook site.yml --syntax-check
+      - run: ansible-lint
+
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest ruff
+      - name: ShellCheck
+        run: shellcheck scripts/*.sh
+      - name: Ruff (Python lint)
+        run: ruff check scripts tests
+      - name: Unit tests
+        run: pytest -q

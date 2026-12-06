@@ -1,0 +1,9 @@
+---
+common_packages:
+  - vim
+  - curl
+  - htop
+  - chrony
+  - unattended-upgrades
+  - fail2ban
+common_timezone: UTC

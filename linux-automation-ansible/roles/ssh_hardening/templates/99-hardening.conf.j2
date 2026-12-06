@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+Port {{ ssh_hardening_port }}
+PermitRootLogin {{ ssh_hardening_permit_root_login }}
+PasswordAuthentication {{ ssh_hardening_password_authentication }}
+KbdInteractiveAuthentication no
+MaxAuthTries {{ ssh_hardening_max_auth_tries }}
+X11Forwarding no
+AllowGroups {{ ssh_hardening_allow_groups | join(' ') }}
+ClientAliveInterval 300
+ClientAliveCountMax 2

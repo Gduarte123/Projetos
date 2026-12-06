@@ -1,0 +1,12 @@
+---
+# Global settings applied to every server.
+common_timezone: America/Sao_Paulo
+
+users_admins:
+  - name: opsadmin
+    comment: "Operations admin"
+    # Put your PUBLIC key file in files/ or change this path.
+    ssh_public_key_file: "~/.ssh/id_ed25519.pub"
+
+# Ports opened on the firewall for each group (SSH is always allowed).
+firewall_allowed_tcp_ports: []

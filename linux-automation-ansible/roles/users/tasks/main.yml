@@ -1,0 +1,26 @@
+---
+- name: Create admin users
+  ansible.builtin.user:
+    name: "{{ item.name }}"
+    comment: "{{ item.comment | default('') }}"
+    groups: sudo
+    append: true
+    shell: /bin/bash
+    state: present
+  loop: "{{ users_admins }}"
+
+- name: Add SSH public key for each admin user
+  ansible.posix.authorized_key:
+    user: "{{ item.name }}"
+    key: "{{ lookup('ansible.builtin.file', item.ssh_public_key_file) }}"
+    state: present
+  loop: "{{ users_admins }}"
+
+- name: Allow sudo group without password (key-only login)
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/90-sudo-group
+    content: "%sudo ALL=(ALL) NOPASSWD:ALL\n"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s

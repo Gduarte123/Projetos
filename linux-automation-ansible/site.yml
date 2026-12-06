@@ -1,0 +1,15 @@
+---
+# Main playbook: bootstraps and hardens every Linux server in the inventory.
+# Run: ansible-playbook site.yml
+- name: Baseline and hardening for Linux servers
+  hosts: linux
+  become: true
+  roles:
+    - role: common
+      tags: [common]
+    - role: users
+      tags: [users]
+    - role: ssh_hardening
+      tags: [ssh]
+    - role: firewall
+      tags: [firewall]
