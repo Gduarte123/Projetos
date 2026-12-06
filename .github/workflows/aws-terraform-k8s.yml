@@ -27,7 +27,7 @@ jobs:
       - name: TFLint
         run: tflint --init && tflint
       - name: Security scan of the IaC (Trivy)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: config
           scan-ref: aws-terraform-k8s/terraform

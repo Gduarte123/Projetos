@@ -50,7 +50,7 @@ jobs:
           done
           docker logs api; exit 1
       - name: Vulnerability scan (Trivy)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: status-api:ci
           severity: CRITICAL,HIGH
