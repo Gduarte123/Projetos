@@ -1,0 +1,6 @@
+# Accepted risk, reviewed on purpose:
+# AWS-0104 - unrestricted egress. The instance must reach OS mirrors, GHCR and the
+# SSM endpoint, and egress is already limited to ports 80/443. In production this
+# would be replaced by private subnets + NAT/VPC endpoints and an egress proxy.
+AWS-0104
+AVD-AWS-0104

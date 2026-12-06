@@ -11,8 +11,12 @@ ENV APP_VERSION=${APP_VERSION} \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
-# Run as a non-root user (security best practice)
-RUN useradd --create-home --uid 10001 appuser
+# Apply OS security patches released after the base image was built,
+# then create a non-root user (security best practice)
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --uid 10001 appuser
 WORKDIR /app
 COPY --from=builder /install /usr/local
 COPY app/ ./app/
