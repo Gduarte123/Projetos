@@ -1,0 +1,61 @@
+name: aws-terraform-k8s
+
+on:
+  push:
+    branches: [main]
+    paths: ["aws-terraform-k8s/**", "cicd-docker-pipeline/**", ".github/workflows/aws-terraform-k8s.yml"]
+  pull_request:
+    paths: ["aws-terraform-k8s/**"]
+
+jobs:
+  # Static checks only: no AWS credentials are used and nothing is created in AWS.
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: aws-terraform-k8s/terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: Format check
+        run: terraform fmt -check -recursive
+      - name: Init (no backend)
+        run: terraform init -backend=false
+      - name: Validate
+        run: terraform validate
+      - uses: terraform-linters/setup-tflint@v4
+      - name: TFLint
+        run: tflint --init && tflint
+      - name: Security scan of the IaC (Trivy)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: config
+          scan-ref: aws-terraform-k8s/terraform
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          trivyignores: aws-terraform-k8s/terraform/.trivyignore
+
+  # Deploy the manifests to a throwaway Kubernetes cluster (kind) and test them.
+  kubernetes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create kind cluster
+        uses: helm/kind-action@v1
+      - name: Build the app image and load it into the cluster
+        run: |
+          docker build -t ghcr.io/gduarte123/status-api:latest cicd-docker-pipeline
+          kind load docker-image ghcr.io/gduarte123/status-api:latest --name chart-testing
+      - name: Deploy
+        run: kubectl apply -k aws-terraform-k8s/k8s
+      - name: Wait for the 3 replicas
+        run: kubectl -n status-api rollout status deployment/status-api --timeout=120s
+      - name: Test through the Service
+        run: |
+          kubectl -n status-api port-forward svc/status-api 8080:80 &
+          sleep 3
+          curl -fs http://localhost:8080/health
+          curl -fs http://localhost:8080/api/info
+      - name: Debug on failure
+        if: failure()
+        run: kubectl -n status-api get pods -o wide && kubectl -n status-api describe pods

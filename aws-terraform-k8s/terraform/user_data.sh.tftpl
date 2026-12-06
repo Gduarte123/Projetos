@@ -1,0 +1,6 @@
+#!/bin/bash
+# Runs once on first boot: install Docker and start the API on port 80.
+set -euxo pipefail
+dnf install -y docker
+systemctl enable --now docker
+docker run -d --name status-api --restart unless-stopped -p 80:8000 ${container_image}
