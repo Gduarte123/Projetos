@@ -1,0 +1,80 @@
+name: cicd-docker-pipeline
+
+on:
+  push:
+    branches: [main]
+    paths: ["cicd-docker-pipeline/**", ".github/workflows/cicd-docker-pipeline.yml"]
+  pull_request:
+    paths: ["cicd-docker-pipeline/**"]
+
+env:
+  IMAGE: ghcr.io/gduarte123/status-api  # registry names must be lowercase
+
+defaults:
+  run:
+    working-directory: cicd-docker-pipeline
+
+jobs:
+  # 1) Continuous Integration: lint + unit tests
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - name: Lint (Ruff)
+        run: ruff check .
+      - name: Unit tests (pytest)
+        run: pytest -q
+      - name: Lint Dockerfile (Hadolint)
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: cicd-docker-pipeline/Dockerfile
+
+  # 2) Build the image, smoke-test it and scan it for vulnerabilities
+  build-scan:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build --build-arg APP_VERSION=${GITHUB_SHA::7} -t status-api:ci .
+      - name: Smoke test (container must answer /health)
+        run: |
+          docker run -d --name api -p 8000:8000 status-api:ci
+          for i in $(seq 1 15); do
+            curl -fs http://localhost:8000/health && exit 0
+            sleep 1
+          done
+          docker logs api; exit 1
+      - name: Vulnerability scan (Trivy)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: status-api:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+  # 3) Continuous Delivery: publish to GitHub Container Registry (only on main)
+  publish:
+    needs: build-scan
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push
+        run: |
+          docker build --build-arg APP_VERSION=${GITHUB_SHA::7} \
+            -t $IMAGE:${GITHUB_SHA::7} -t $IMAGE:latest .
+          docker push $IMAGE:${GITHUB_SHA::7}
+          docker push $IMAGE:latest
